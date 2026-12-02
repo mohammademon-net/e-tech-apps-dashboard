@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accounts dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#eef1f6;--surface:#fff;--ink:#16202e;--muted:#5d6a7e;--line:#d9dfe9;
+  --fb:#1b6ef3;--ig:#c2307a;
+  --ready:#0f7a4d;--ready-bg:#dcf3e8;
+  --setup:#8a5a00;--setup-bg:#fdecc4;
+  --paused:#4d5766;--paused-bg:#e3e7ee;
+  --danger:#b3261e;--focus:#1b6ef3;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10151d;--surface:#18202b;--ink:#e8edf5;--muted:#93a0b4;--line:#2a3544;
+  --fb:#5b9bff;--ig:#ef6fae;
+  --ready:#6fdca6;--ready-bg:#143a29;--setup:#f3c464;--setup-bg:#3d2f10;--paused:#aab4c4;--paused-bg:#273140;
+  --danger:#ff8a80;--focus:#8ab8ff;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151d;--surface:#18202b;--ink:#e8edf5;--muted:#93a0b4;--line:#2a3544;
+  --fb:#5b9bff;--ig:#ef6fae;
+  --ready:#6fdca6;--ready-bg:#143a29;--setup:#f3c464;--setup-bg:#3d2f10;--paused:#aab4c4;--paused-bg:#273140;
+  --danger:#ff8a80;--focus:#8ab8ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 56px}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}
+.sub{margin:0 0 24px;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:500;cursor:pointer;display:flex;gap:8px;align-items:center}
+.tab b{font-weight:700}
+.tab[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.dot.ready{background:var(--ready)}.dot.setup{background:var(--setup)}.dot.paused{background:var(--paused)}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.panel h2{font-size:17px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:13px;margin:0 0 4px}
+.field{margin-bottom:14px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+.hint{color:var(--muted);font-size:12.5px;margin:4px 0 0}
+.err{color:var(--danger);font-size:12.5px;margin:4px 0 0;min-height:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg input{position:absolute;opacity:0;width:0;height:0}
+.seg label{margin:0;text-align:center;border:1px solid var(--line);border-radius:6px;padding:9px;cursor:pointer;font-weight:600;background:var(--bg)}
+.seg input:checked+label{color:#fff}
+.seg input[value="Facebook"]:checked+label{background:var(--fb);border-color:var(--fb)}
+.seg input[value="Instagram"]:checked+label{background:var(--ig);border-color:var(--ig)}
+.seg input:focus-visible+label{outline:2px solid var(--focus);outline-offset:2px}
+.btn{appearance:none;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;padding:10px 16px;cursor:pointer;width:100%}
+.list{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.badge{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.badge.fb{background:var(--fb)}.badge.ig{background:var(--ig)}
+.name{font-weight:600}
+.meta{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.pill{font-weight:600;font-size:13px;border-radius:999px;padding:4px 11px;white-space:nowrap}
+.pill.ready{background:var(--ready-bg);color:var(--ready)}
+.pill.setup{background:var(--setup-bg);color:var(--setup)}
+.pill.paused{background:var(--paused-bg);color:var(--paused)}
+.row select{width:auto;padding:6px 8px;font-size:13px}
+.del{appearance:none;background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:13px;padding:6px;border-radius:6px}
+.del:hover{color:var(--danger)}
+.actions{display:flex;gap:6px;align-items:center}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:36px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+@media (max-width:560px){.row{grid-template-columns:auto 1fr;}.row .pill{grid-column:2}.row .actions{grid-column:1/-1}}
+.nav{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.navin{max-width:1080px;margin:0 auto;padding:0 20px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.navin strong{margin-right:14px;padding:12px 0}
+.navin a{color:var(--muted);text-decoration:none;font-weight:600;padding:12px 10px;border-bottom:3px solid transparent}
+.navin a[aria-current="page"]{color:var(--ink);border-color:var(--ink)}
+[hidden]{display:none!important}
+.note{background:var(--setup-bg);color:var(--setup);border-radius:8px;padding:11px 14px;margin-bottom:18px;font-size:14px}
+.sec{margin-bottom:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar .qc{margin-left:auto;font-weight:600}
+.btn.sm,.ghost{width:auto;padding:8px 14px}
+.ghost{appearance:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled,.ghost:disabled{opacity:.45;cursor:not-allowed}
+.dz{flex:1 1 260px;border:2px dashed var(--line);border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:center;color:var(--muted)}
+.dz.over{border-color:var(--fb);background:var(--bg)}
+.dz.off span{display:none}
+textarea{width:100%;font:inherit;font-family:"Instrument Sans","Noto Sans Bengali",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;resize:vertical}
+.row2{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surface)}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.fn{font-weight:600;overflow-wrap:anywhere}
+.top .del{margin-left:auto}
+.tag{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--muted)}
+.sch{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.sch input[type=datetime-local]{width:auto}
+.chk{display:flex;gap:6px;align-items:center;margin:0}
+.chk input{width:auto}
+.pill.failed{background:var(--setup-bg);color:var(--danger)}
+.arow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.arow input{width:auto}
+.arow.dis{opacity:.6}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);font-size:13.5px;vertical-align:top}
+th{color:var(--muted);font-weight:600;border-top:0}
+.pb{width:110px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.pb i{display:block;height:100%;background:var(--ready)}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dt{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}.dt summary{cursor:pointer;font-weight:600}
+.steps,.dt ul{padding-left:20px;margin:10px 0}.steps li,.dt li{margin-bottom:6px}
+code{background:var(--bg);border-radius:4px;padding:1px 5px;font-size:13px;overflow-wrap:anywhere}
+.errbox{margin-top:12px;background:var(--bg);border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:10px 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pgrow{border-top:1px solid var(--line);padding:8px 0}.pgrow .arow{border-top:0;padding:4px 0}.sub2{margin-left:30px!important}
+.av{width:36px;height:36px;border-radius:8px;object-fit:cover;background:var(--fb);color:#fff;display:inline-grid;place-items:center;font-weight:700;flex:none}.av.ig{background:var(--ig)}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="navin"><strong>Social Dashboard</strong><a href="#accounts" id="n-acc">Accounts</a><a href="#upload" id="n-up">Upload &amp; Schedule</a></div></nav>
+<div class="wrap" id="v-acc">
+  <h1>Accounts</h1>
+  <p class="sub">Every Facebook Page and Instagram account you manage, with its current status.</p>
+
+  <section class="panel sec" id="conn" aria-labelledby="connh">
+  <h2 id="connh">Connect with Facebook</h2>
+  <p class="hint" style="margin:0 0 12px">You log in on Facebook’s own page and approve the Pages you want. This tool never asks for, or sees, your Facebook or Instagram password.</p>
+  <div class="ctl"><button class="btn sm" type="button" id="fbbtn">Connect with Facebook</button><button class="ghost" type="button" id="demo">Preview with sample Pages</button></div>
+  <div class="errbox" id="cerr" role="alert" hidden><span id="e-conn"></span><button class="ghost" type="button" id="retry">Try again</button></div>
+  <div id="pages"></div>
+  <details class="dt" open><summary>Meta App setup</summary>
+    <ol class="steps"><li>Create an app at <b>developers.facebook.com</b> (My Apps, then Create App, type Business).</li><li>Add the <b>Facebook Login</b> product to the app.</li><li>In Facebook Login settings, set the <b>Valid OAuth Redirect URI</b> to <code>https://your-domain.com/auth/facebook/callback</code>, your backend’s address.</li><li>Copy the <b>App ID</b> from Settings → Basic and paste it below. The <b>App Secret</b> goes only in your backend’s environment variables, never in this page.</li><li>Until Meta approves your app in App Review, only people with a role on the app (admin, developer, tester) can log in.</li></ol>
+    <div class="field"><label for="appid">App ID</label><div class="ctl"><input id="appid" inputmode="numeric" autocomplete="off" style="max-width:260px" placeholder="1234567890123456"><button class="ghost" type="button" id="saveid">Save App ID</button></div><p class="err" id="e-app"></p><p class="hint" id="h-app"></p></div>
+  </details>
+  <details class="dt"><summary>Permissions we request</summary><ul>
+    <li><code>pages_show_list</code>: see which Pages you manage.</li>
+    <li><code>pages_read_engagement</code>: read each Page’s name and profile picture.</li>
+    <li><code>pages_manage_posts</code>: publish videos, photos and text to your Pages.</li>
+    <li><code>instagram_basic</code>: read the Instagram account linked to a Page.</li>
+    <li><code>instagram_content_publish</code>: publish videos and photos to that Instagram account.</li>
+    <li><code>business_management</code>: reach Pages that belong to a Business portfolio.</li></ul></details>
+  <details class="dt"><summary>Why a backend is needed</summary>
+    <p>Exchanging the login code for an access token needs your App Secret, and tokens must be stored where visitors can’t read them. A browser page alone can’t do either safely, so tokens are never kept in browser storage. A small Node.js backend (skeleton in <code>server.js</code>) has three routes: <code>/auth/facebook/start</code> and <code>/auth/facebook/callback</code> send you to Facebook and exchange the returned code for a long-lived Page access token stored encrypted on the server, and <code>/api/pages</code> lists your Pages and linked Instagram accounts without sending any token to the browser.</p>
+    <p>Serve this page from that same server so they share one origin. In this preview the page can’t reach a backend, so use “Preview with sample Pages” to see the screen.</p></details>
+</section>
+<div class="tabs" id="tabs" role="group" aria-label="Filter by status"></div>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="addh">
+      <h2 id="addh">Add manually (fallback)</h2>
+      <form id="f" novalidate>
+        <div class="field">
+          <label id="pl">Platform</label>
+          <div class="seg" role="radiogroup" aria-labelledby="pl">
+            <input type="radio" name="platform" id="p-fb" value="Facebook" checked><label for="p-fb">Facebook</label>
+            <input type="radio" name="platform" id="p-ig" value="Instagram"><label for="p-ig">Instagram</label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" autocomplete="off" placeholder="Harbor Coffee Roasters">
+          <p class="err" id="e-name"></p>
+        </div>
+        <div class="field">
+          <label for="handle">Handle</label>
+          <input id="handle" autocomplete="off" placeholder="@harborcoffee">
+          <p class="err" id="e-handle"></p>
+        </div>
+        <div class="field">
+          <label for="aid" id="idl">Page ID</label>
+          <input id="aid" inputmode="numeric" autocomplete="off" placeholder="104938271650293">
+          <p class="hint" id="idh">The numeric ID from your Page’s About section.</p>
+          <p class="err" id="e-aid"></p>
+        </div>
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status">
+            <option>Needs setup</option><option>Ready</option><option>Paused</option>
+          </select>
+        </div>
+        <button class="btn" type="submit">Add account</button>
+      </form>
+    </section>
+
+    <section aria-label="Accounts">
+      <div class="list" id="list"></div>
+    </section>
+  </div>
+</div>
+
+<div class="wrap" id="v-up" hidden>
+  <h1>Upload &amp; Schedule</h1>
+  <p class="sub">Queue many posts at once and send them one at a time to your Ready accounts.</p>
+  <div class="note" role="note"><b>Design preview.</b> Real Facebook/Instagram posting needs Meta’s official API and a backend. This screen is the queue and schedule design for now: running the queue only simulates progress and posts nothing.</div>
+  <div class="tabs" id="ptabs" role="group" aria-label="Post type"><button class="tab" type="button" data-t="video" aria-pressed="true">Video</button><button class="tab" type="button" data-t="photo" aria-pressed="false">Photo</button><button class="tab" type="button" data-t="text" aria-pressed="false">Text</button></div>
+  <div class="panel sec"><h2>Schedule</h2><div class="two">
+    <div class="field"><label for="gtime">Schedule for (optional)</label><input type="datetime-local" id="gtime"><p class="hint">Posts added after you set this get this time. Leave empty to upload immediately. Allowed: 10 minutes to 60 days from now. Facebook’s own scheduler only covers 29 days, so later times are held in this tool’s queue and posted when the time comes.</p><p class="err" id="e-g"></p></div>
+    <div class="field"><label for="gap">Wait between posts (seconds)</label><input type="number" id="gap" min="5" value="20"><p class="hint">Posts go out one at a time, never in parallel.</p></div>
+  </div></div>
+  <div class="panel sec">
+    <div class="bar">
+      <div class="dz" id="dz"><button class="btn sm" type="button" id="addb">Add videos</button><span>or drag and drop files here</span><input type="file" id="file" multiple hidden></div>
+      <button class="ghost" type="button" id="rmf">Remove finished</button><button class="ghost" type="button" id="clr">Clear all</button>
+      <span class="qc" id="qc" aria-live="polite">0 post(s) in the queue</span>
+    </div>
+    <p class="err" id="e-add"></p>
+    <div class="list" id="q"></div>
+  </div>
+  <div class="panel sec"><h2>Common caption</h2><textarea id="common" dir="auto" rows="3" placeholder="Caption with #hashtags (বাংলা ও English)"></textarea><p style="margin:10px 0 0"><button class="ghost" type="button" id="apply">Apply to all</button></p></div>
+  <div class="panel sec"><div class="bar"><h2 style="margin:0">Accounts</h2><button class="ghost" type="button" id="sa">Select all</button><button class="ghost" type="button" id="sn">Select none</button><span class="qc" id="acount"></span></div><div id="acc"></div></div>
+  <div class="panel sec"><div class="ctl"><button class="btn sm" type="button" id="go">Start queue</button><button class="ghost" type="button" id="pa">Pause</button><button class="ghost" type="button" id="re">Resume</button><button class="ghost" type="button" id="ca">Cancel</button><span class="meta" id="runst" aria-live="polite"></span></div><p class="err" id="e-run"></p></div>
+  <div class="panel sec"><h2>History</h2><div class="tw" id="hist"></div></div>
+</div>
+
+<script>
+(function(){
+  var KEY="social-dashboard-accounts-v1";
+  var STATUSES=["Ready","Needs setup","Paused"];
+  var cls={"Ready":"ready","Needs setup":"setup","Paused":"paused"};
+  var accounts=load(), filter="All";
+
+  function load(){try{var r=localStorage.getItem(KEY);var a=r?JSON.parse(r):[];return Array.isArray(a)?a:[]}catch(e){return []}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(accounts))}catch(e){}}
+  function $(id){return document.getElementById(id)}
+  function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+
+  function renderTabs(){
+    var counts={All:accounts.length};
+    STATUSES.forEach(function(s){counts[s]=accounts.filter(function(a){return a.status===s}).length});
+    $("tabs").innerHTML=["All"].concat(STATUSES).map(function(s){
+      var d=s==="All"?"":'<span class="dot '+cls[s]+'"></span>';
+      return '<button class="tab" type="button" data-f="'+s+'" aria-pressed="'+(filter===s)+'">'+d+s+' <b>'+counts[s]+'</b></button>';
+    }).join("");
+  }
+
+  function renderList(){
+    var items=accounts.filter(function(a){return filter==="All"||a.status===filter});
+    if(!items.length){
+      $("list").innerHTML=accounts.length
+        ?'<div class="empty"><b>No accounts with this status</b>Choose another filter above.</div>'
+        :'<div class="empty"><b>No accounts yet</b>Add your first Facebook Page or Instagram account using the form.</div>';
+      return;
+    }
+    $("list").innerHTML=items.map(function(a){
+      var fb=a.platform==="Facebook";
+      var opts=STATUSES.map(function(s){return '<option'+(s===a.status?' selected':'')+'>'+s+'</option>'}).join("");
+      return '<div class="row">'+
+        '<div class="badge '+(fb?'fb':'ig')+'" title="'+a.platform+'" aria-label="'+a.platform+'">'+(a.picture?'<img src="'+esc(a.picture)+'" alt="" width="38" height="38" style="border-radius:8px;object-fit:cover" onerror="this.remove()">':(fb?'f':'IG'))+'</div>'+
+        '<div><div class="name">'+esc(a.name)+'</div><div class="meta">'+esc(a.handle)+' · '+(fb?'Page':'IG')+' ID '+esc(a.id)+'</div></div>'+
+        '<span class="pill '+cls[a.status]+'">'+a.status+'</span>'+
+        '<div class="actions"><select data-s="'+a.key+'" aria-label="Change status for '+esc(a.name)+'">'+opts+'</select>'+
+        '<button class="del" type="button" data-d="'+a.key+'" aria-label="Remove '+esc(a.name)+'">Remove</button></div>'+
+      '</div>';
+    }).join("");
+  }
+
+  function render(){renderTabs();renderList()}
+
+  $("tabs").addEventListener("click",function(e){
+    var b=e.target.closest("[data-f]");if(!b)return;filter=b.getAttribute("data-f");render();
+  });
+  $("list").addEventListener("change",function(e){
+    var k=e.target.getAttribute("data-s");if(!k)return;
+    accounts.forEach(function(a){if(a.key===k)a.status=e.target.value});save();render();
+  });
+  $("list").addEventListener("click",function(e){
+    var b=e.target.closest("[data-d]");if(!b)return;
+    var k=b.getAttribute("data-d");accounts=accounts.filter(function(a){return a.key!==k});save();render();
+  });
+
+  function syncPlatform(){
+    var ig=document.querySelector('input[name="platform"]:checked').value==="Instagram";
+    $("idl").textContent=ig?"Instagram account ID":"Page ID";
+    $("idh").textContent=ig?"The numeric ID of the Instagram business account.":"The numeric ID from your Page’s About section.";
+  }
+  document.querySelectorAll('input[name="platform"]').forEach(function(r){r.addEventListener("change",syncPlatform)});
+
+  $("f").addEventListener("submit",function(e){
+    e.preventDefault();
+    var platform=document.querySelector('input[name="platform"]:checked').value;
+    var name=$("name").value.trim(), handle=$("handle").value.trim(), id=$("aid").value.trim();
+    var en="",eh="",ei="";
+    if(!name)en="Enter the account name.";
+    if(!handle)eh="Enter the handle.";
+    if(!id)ei="Enter the ID.";
+    else if(!/^\d{5,25}$/.test(id))ei="Use digits only (5–25 numbers).";
+    else if(accounts.some(function(a){return a.platform===platform&&a.id===id}))ei="This "+platform+" account is already added.";
+    $("e-name").textContent=en;$("e-handle").textContent=eh;$("e-aid").textContent=ei;
+    if(en||eh||ei)return;
+    if(handle.charAt(0)!=="@")handle="@"+handle;
+    accounts.unshift({key:String(Date.now())+Math.random().toString(36).slice(2,6),platform:platform,name:name,handle:handle,id:id,status:$("status").value});
+    save();filter="All";render();
+    $("name").value="";$("handle").value="";$("aid").value="";$("status").value="Needs setup";$("name").focus();
+  });
+
+  window.__reloadAccounts=function(){accounts=load();render()};
+  render();
+})();
+</script>
+<script>
+(function(){
+  var KEY="social-dashboard-accounts-v1",LBL={video:"Add videos",photo:"Add photos",text:"Add text post"};
+  var $=function(i){return document.getElementById(i)};
+  var esc=function(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML};
+  var type="video",items=[],hist=[],sel={},nid=1,hid=1,gtime="",run={on:false,paused:false,cur:null,wait:0};
+  var CL={Waiting:"paused",Uploading:"setup",Done:"ready",Failed:"failed"};
+  function accs(){try{var a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+  function pad(n){return n<10?"0"+n:""+n}
+  function lt(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+  function fmt(b){return b<1048576?Math.max(1,Math.round(b/1024))+" KB":(b/1048576).toFixed(1)+" MB"}
+  function when(v){return new Date(v).toLocaleString([],{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+  function check(v){
+    var t=v?new Date(v).getTime():NaN;if(isNaN(t))return "Enter a valid date and time.";
+    var m=(t-Date.now())/60000;
+    if(m<10)return "The scheduled time must be in the future, at least 10 minutes from now.";
+    if(m>60*1440)return "The scheduled time can’t be more than 60 days from now.";
+    return "";
+  }
+  function rng(el){el.min=lt(new Date(Date.now()+600000));el.max=lt(new Date(Date.now()+60*86400000))}
+  function view(){
+    var up=location.hash==="#upload";$("v-up").hidden=!up;$("v-acc").hidden=up;
+    $("n-up").setAttribute("aria-current",up?"page":"false");$("n-acc").setAttribute("aria-current",up?"false":"page");
+    if(up){renderAcc();rng($("gtime"));window.scrollTo(0,0)}
+  }
+  addEventListener("hashchange",view);
+  function tabs(){
+    [].forEach.call($("ptabs").children,function(b){b.setAttribute("aria-pressed",b.getAttribute("data-t")===type)});
+    $("addb").textContent=LBL[type];$("dz").classList.toggle("off",type==="text");$("file").accept=type==="video"?"video/*":"image/*";
+  }
+  $("ptabs").addEventListener("click",function(e){var b=e.target.closest("[data-t]");if(b){type=b.getAttribute("data-t");tabs()}});
+  $("gtime").addEventListener("input",function(){gtime=this.value;$("e-g").textContent=gtime?check(gtime):""});
+  function add(fs){
+    var e=$("e-add");e.textContent="";
+    if(gtime){var m=check(gtime);if(m){e.textContent=m+" Fix the schedule time above before adding posts.";return}}
+    var pre=type==="video"?"video/":"image/";
+    var ok=fs.filter(function(f){return !f||f.type.indexOf(pre)===0});
+    if(ok.length<fs.length)e.textContent=(fs.length-ok.length)+" file(s) skipped: wrong file type for this tab.";
+    ok.forEach(function(f){items.push({id:nid++,type:type,name:f?f.name:"Text post",size:f?f.size:0,hasFile:!!f,cap:"",sched:!!gtime,time:gtime,err:"",st:"Waiting",queued:false})});
+    renderQ();
+  }
+  $("addb").addEventListener("click",function(){if(type==="text")add([null]);else $("file").click()});
+  $("file").addEventListener("change",function(){add([].slice.call(this.files));this.value=""});
+  var dz=$("dz");
+  dz.addEventListener("dragover",function(e){e.preventDefault();dz.classList.add("over")});
+  dz.addEventListener("dragleave",function(){dz.classList.remove("over")});
+  dz.addEventListener("drop",function(e){e.preventDefault();dz.classList.remove("over");if(type!=="text")add([].slice.call(e.dataTransfer.files))});
+  function item(id){return items.filter(function(x){return x.id===id})[0]}
+  function row(it){
+    var lock=it.queued?" disabled":"";
+    return '<div class="row2"><div class="top"><span class="tag">'+it.type+'</span><span class="fn">'+esc(it.name)+'</span><span class="meta">'+(it.hasFile?fmt(it.size):"")+'</span><span class="pill '+CL[it.st]+'" data-st="'+it.id+'">'+it.st+'</span><button class="del" type="button" data-rm="'+it.id+'"'+(it.st==="Uploading"?" disabled":"")+'>Remove</button></div>'+
+      '<textarea dir="auto" rows="2" data-cap="'+it.id+'" aria-label="Caption for '+esc(it.name)+'" placeholder="Caption / text with #hashtags (বাংলা ও English)"'+lock+'>'+esc(it.cap)+'</textarea>'+
+      '<div class="sch"><label class="chk"><input type="checkbox" data-sc="'+it.id+'"'+(it.sched?" checked":"")+lock+'> Schedule</label>'+(it.sched?'<input type="datetime-local" data-tm="'+it.id+'" value="'+it.time+'"'+lock+'>':'<span class="meta">Uploads immediately</span>')+'</div><p class="err">'+esc(it.err)+'</p></div>';
+  }
+  function renderQ(){
+    $("qc").textContent=items.length+" post(s) in the queue";
+    $("q").innerHTML=items.length?items.map(row).join(""):'<div class="empty"><b>The queue is empty</b>Add videos, photos or a text post to begin.</div>';
+    [].forEach.call(document.querySelectorAll("[data-tm]"),rng);
+  }
+  $("q").addEventListener("input",function(e){var id=e.target.getAttribute("data-cap");if(id){item(+id).cap=e.target.value}});
+  $("q").addEventListener("change",function(e){
+    var t=e.target,sc=t.getAttribute("data-sc"),tm=t.getAttribute("data-tm"),it;
+    if(sc){it=item(+sc);it.sched=t.checked;it.err="";it.time=t.checked&&gtime&&!check(gtime)?gtime:"";renderQ()}
+    else if(tm){it=item(+tm);var m=check(t.value);if(m){it.err=m}else{it.time=t.value;it.err=""}renderQ()}
+  });
+  $("q").addEventListener("click",function(e){
+    var b=e.target.closest("[data-rm]");if(!b)return;var id=+b.getAttribute("data-rm");
+    items=items.filter(function(x){return x.id!==id});hist=hist.filter(function(h){return h.item!==id||h.st!=="Waiting"});renderQ();renderH();
+  });
+  $("rmf").addEventListener("click",function(){items=items.filter(function(x){return x.st!=="Done"&&x.st!=="Failed"});renderQ()});
+  $("clr").addEventListener("click",function(){
+    if(run.on){$("e-add").textContent="Cancel the running queue before clearing it.";return}
+    items=[];renderQ();
+  });
+  $("apply").addEventListener("click",function(){var c=$("common").value;items.forEach(function(x){if(!x.queued)x.cap=c});renderQ()});
+  function renderAcc(){
+    var a=accs(),ready=a.filter(function(x){return x.status==="Ready"});
+    var n=ready.filter(function(x){return sel[x.key]!==false}).length,sk=a.length-ready.length;
+    $("acount").textContent=n+" of "+ready.length+" selected"+(sk?" · "+sk+" skipped":"");
+    $("acc").innerHTML=a.length?a.map(function(x){
+      var ok=x.status==="Ready";
+      return '<label class="arow'+(ok?'':' dis')+'"><input type="checkbox" data-ak="'+x.key+'"'+(ok&&sel[x.key]!==false?" checked":"")+(ok?"":" disabled")+'><span><b>'+esc(x.name)+'</b> <span class="meta">'+esc(x.handle)+' · '+x.platform+(ok?'':' · Skipped: '+x.status)+'</span></span></label>';
+    }).join(""):'<div class="empty"><b>No accounts yet</b>Add accounts on the <a href="#accounts">Accounts</a> page first.</div>';
+  }
+  $("acc").addEventListener("change",function(e){var k=e.target.getAttribute("data-ak");if(k){sel[k]=e.target.checked;renderAcc()}});
+  $("sa").addEventListener("click",function(){accs().forEach(function(x){sel[x.key]=true});renderAcc()});
+  $("sn").addEventListener("click",function(){accs().forEach(function(x){sel[x.key]=false});renderAcc()});
+  function renderH(){
+    if(!hist.length){$("hist").innerHTML='<div class="empty"><b>No history yet</b>Start the queue to see each post per account.</div>';return}
+    var rows=hist.filter(function(h){return h.st==="Uploading"}).concat(hist.filter(function(h){return h.st!=="Uploading"})).slice(0,150);
+    $("hist").innerHTML='<table><thead><tr><th>Account / Page</th><th>Status</th><th>Progress</th><th>Details</th></tr></thead><tbody>'+rows.map(function(h){
+      return '<tr><td>'+esc(h.acc)+'</td><td><span class="pill '+CL[h.st]+'">'+h.st+'</span></td><td><div class="pb"><i data-hp="'+h.id+'" style="width:'+h.p+'%"></i></div></td><td>'+esc(h.name)+' · '+esc(h.d)+'</td></tr>';
+    }).join("")+'</tbody></table>'+(hist.length>150?'<p class="meta">Showing 150 of '+hist.length+' rows.</p>':"");
+  }
+  function itemSt(id){
+    var it=item(id);if(!it)return;var r=hist.filter(function(h){return h.item===id}),s=function(x){return r.some(function(h){return h.st===x})};
+    it.st=s("Uploading")?"Uploading":s("Waiting")?"Waiting":s("Failed")?"Failed":"Done";
+    var el=document.querySelector('[data-st="'+id+'"]');if(el){el.textContent=it.st;el.className="pill "+CL[it.st]}
+  }
+  function ctl(){
+    $("pa").disabled=!(run.on&&!run.paused);$("re").disabled=!(run.on&&run.paused);$("ca").disabled=!run.on;
+  }
+  $("go").addEventListener("click",function(){
+    var e=$("e-run");e.textContent="";
+    var ready=accs().filter(function(x){return x.status==="Ready"&&sel[x.key]!==false}),todo=items.filter(function(x){return !x.queued});
+    if(!todo.length){e.textContent="Add at least one new post to the queue first.";return}
+    if(!ready.length){e.textContent="Select at least one Ready account.";return}
+    for(var i=0;i<todo.length;i++){var it=todo[i];
+      if(it.sched){var m=check(it.time);if(m){e.textContent=it.name+": "+m+" Nothing was started.";return}}
+      if(it.type==="text"&&!it.cap.trim()){e.textContent="A text post needs some text. Nothing was started.";return}
+    }
+    todo.forEach(function(it){it.queued=true;it.st="Waiting";ready.forEach(function(a){hist.push({id:hid++,item:it.id,name:it.name,acc:a.name+" ("+a.platform+")",key:a.key,st:"Waiting",p:0,d:"Waiting in queue"})})});
+    if(!run.on){run.on=true;run.paused=false;run.wait=0}
+    $("runst").textContent="Running";ctl();renderQ();renderH();
+  });
+  $("pa").addEventListener("click",function(){run.paused=true;$("runst").textContent="Paused";ctl()});
+  $("re").addEventListener("click",function(){run.paused=false;$("runst").textContent="Running";ctl()});
+  $("ca").addEventListener("click",function(){
+    hist.forEach(function(h){if(h.st==="Waiting"||h.st==="Uploading"){h.st="Failed";h.d="Cancelled"}});
+    run.on=false;run.cur=null;items.forEach(function(x){if(x.queued)itemSt(x.id)});$("runst").textContent="Cancelled";ctl();renderQ();renderH();
+  });
+  function done(){run.on=false;run.cur=null;$("runst").textContent="Queue finished (simulated)";ctl();renderQ()}
+  setInterval(function(){
+    if(!run.on||run.paused)return;
+    var h=run.cur;
+    if(!h){
+      if(run.wait>0){run.wait-=0.25;$("runst").textContent="Next post in "+Math.ceil(run.wait)+"s";return}
+      h=hist.filter(function(x){return x.st==="Waiting"})[0];
+      if(!h){done();return}
+      var ac=accs().filter(function(x){return x.key===h.key})[0];
+      if(!ac||ac.status!=="Ready"){h.st="Failed";h.d=ac?"Account is no longer Ready ("+ac.status+").":"Account was removed.";itemSt(h.item);renderH();return}
+      run.cur=h;h.st="Uploading";h.d="Uploading (simulated)";$("runst").textContent="Uploading to "+h.acc;itemSt(h.item);renderH();return;
+    }
+    h.p=Math.min(100,h.p+8);
+    var bar=document.querySelector('[data-hp="'+h.id+'"]');if(bar)bar.style.width=h.p+"%";
+    if(h.p>=100){
+      var it=item(h.item);h.st="Done";h.d=(it&&it.sched?((new Date(it.time).getTime()-Date.now())>29*86400000?"Held in this tool’s queue, posts ":"Scheduled for ")+when(it.time):"Published")+" (simulated)";run.cur=null;
+      run.wait=Math.max(5,+$("gap").value||20);itemSt(h.item);renderH();
+      if(!hist.some(function(x){return x.st==="Waiting"}))done();
+    }
+  },250);
+  tabs();renderQ();renderH();ctl();
+  if(!location.hash)location.hash="#accounts";else view();
+  view();
+})();
+</script>
+<script>
+(function(){
+  var KEY='social-dashboard-accounts-v1',AK='social-dashboard-fb-app-id';
+  var $=function(i){return document.getElementById(i)};
+  var esc=function(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML};
+  var last=null,pages=[],sample=false;
+  var SAMPLE=[{id:'100000000000001',name:'Harbor Coffee Roasters',username:'harborcoffee',picture:'',instagram:{id:'170000000000001',username:'harborcoffee',name:'Harbor Coffee',picture:''}},{id:'100000000000002',name:'Dhaka Street Eats',username:'',picture:'',instagram:null},{id:'100000000000003',name:'Chattogram Travel Diary',username:'ctgdiary',picture:'',instagram:{id:'170000000000003',username:'ctgdiary',name:'',picture:''}}];
+  function err(m,act){last=act;$('e-conn').textContent=m;$('cerr').hidden=false}
+  function clr(){$('cerr').hidden=true}
+  var DEF='1479215124372370';
+  function appId(){try{return localStorage.getItem(AK)||DEF}catch(e){return DEF}}
+  $('appid').value=appId();if(appId()===DEF)$('h-app').textContent='Pre-filled with your app\u2019s App ID. It isn\u2019t a secret.';else if(appId())$('h-app').textContent='App ID saved in this browser. It isn\u2019t a secret.';
+  $('saveid').addEventListener('click',function(){
+    var v=$('appid').value.trim();
+    if(!/^\d{8,20}$/.test(v)){$('e-app').textContent='An App ID is 8 to 20 digits.';$('h-app').textContent='';return}
+    try{localStorage.setItem(AK,v)}catch(e){}
+    $('e-app').textContent='';$('h-app').textContent='App ID saved in this browser. It isn\u2019t a secret.';
+  });
+  function connect(){
+    clr();var id=appId();
+    if(!id){err('Paste your App ID in Meta App setup first.',connect);return}
+    fetch('/auth/status',{credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(s){
+      if(!s||!s.ok)throw 0;
+      if(s.appId&&s.appId!==id){err('The App ID here doesn\u2019t match the one on your server.',connect);return}
+      location.href='/auth/facebook/start?app_id='+encodeURIComponent(id);
+    }).catch(function(){err('Can\u2019t reach the login backend. Host this page from your Node server, then try again.',connect)});
+  }
+  function loadPages(){
+    clr();$('pages').innerHTML='<p class="meta">Loading your Pages\u2026</p>';
+    fetch('/api/pages',{credentials:'same-origin'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Could not load your Pages.');return j})}).then(function(j){sample=false;pages=j.pages||[];renderPages()}).catch(function(e){$('pages').innerHTML='';err(e.message||'Could not load your Pages.',loadPages)});
+  }
+  function av(u,n,ig){var c=(n||'?').trim().charAt(0).toUpperCase();return /^https:/.test(u||'')?'<img class="av" src="'+esc(u)+'" alt="" onerror="this.remove()">':'<span class="av'+(ig?' ig':'')+'">'+esc(c)+'</span>'}
+  function renderPages(){
+    if(!pages.length){$('pages').innerHTML='<div class="empty"><b>No Pages found</b>This Facebook login doesn\u2019t manage any Pages.</div>';return}
+    $('pages').innerHTML='<h3 style="margin:16px 0 4px">'+(sample?'Sample data (not real Pages)':'Your Facebook Pages')+'</h3><p class="hint" style="margin:0 0 6px">Tick the Pages to connect. A Page\u2019s linked Instagram Business/Creator account can be connected the same way.</p>'+pages.map(function(p,i){
+      var ig=p.instagram;
+      return '<div class="pgrow"><label class="arow"><input type="checkbox" data-pg="'+i+'">'+av(p.picture,p.name)+'<span><b>'+esc(p.name)+'</b> <span class="meta">Page ID '+esc(p.id)+'</span></span></label>'+
+        (ig?'<label class="arow sub2"><input type="checkbox" data-ig="'+i+'">'+av(ig.picture,ig.username,1)+'<span><b>@'+esc(ig.username)+'</b> <span class="meta">Instagram \u00b7 ID '+esc(ig.id)+'</span></span></label>':'<p class="meta sub2" style="margin:2px 0">No Instagram Business/Creator account linked to this Page.</p>')+'</div>';
+    }).join('')+'<p style="margin:12px 0 0"><button class="btn sm" type="button" id="cgo">Connect selected</button> <span class="err" id="e-cg"></span></p>';
+  }
+  $('pages').addEventListener('click',function(e){
+    if(e.target.id!=='cgo')return;
+    var pick=[],sfx=sample?' (sample)':'';
+    pages.forEach(function(p,i){
+      var pg=document.querySelector('[data-pg="'+i+'"]'),ig=document.querySelector('[data-ig="'+i+'"]');
+      if(pg&&pg.checked)pick.push({platform:'Facebook',name:p.name+sfx,handle:p.username?'@'+p.username:(sample?'Sample Page':'Connected via Facebook'),id:p.id,picture:p.picture});
+      if(ig&&ig.checked&&p.instagram)pick.push({platform:'Instagram',name:(p.instagram.name||p.instagram.username)+sfx,handle:'@'+p.instagram.username,id:p.instagram.id,picture:p.instagram.picture});
+    });
+    if(!pick.length){$('e-cg').textContent='Tick at least one Page or Instagram account.';return}
+    var a;try{a=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(x){a=[]}if(!Array.isArray(a))a=[];
+    pick.forEach(function(n){
+      var pic=/^https:/.test(n.picture||'')?n.picture:'';
+      var ex=a.filter(function(x){return x.platform===n.platform&&x.id===n.id})[0];
+      if(ex){ex.name=n.name;ex.handle=n.handle;ex.picture=pic;ex.status='Ready'}
+      else a.unshift({key:String(Date.now())+Math.random().toString(36).slice(2,6),platform:n.platform,name:n.name,handle:n.handle,id:n.id,picture:pic,status:'Ready',source:sample?'sample':'facebook'});
+    });
+    try{localStorage.setItem(KEY,JSON.stringify(a))}catch(x){$('e-cg').textContent='Couldn\u2019t save the accounts in this browser.';return}
+    if(window.__reloadAccounts)window.__reloadAccounts();
+    pages=[];$('pages').innerHTML='<p class="meta" style="margin-top:14px">Connected '+pick.length+' account(s). They now show as Ready below.</p>';
+  });
+  $('fbbtn').addEventListener('click',connect);
+  $('retry').addEventListener('click',function(){if(last)last()});
+  $('demo').addEventListener('click',function(){clr();sample=true;pages=SAMPLE;renderPages()});
+  var q=new URLSearchParams(location.search),fb=q.get('fb');
+  if(fb){
+    try{history.replaceState(null,'',location.pathname+'#accounts')}catch(e){}
+    if(fb==='ok')loadPages();else err(q.get('msg')||'Facebook login didn\u2019t complete.',connect);
+  }
+})();
+</script>
+</body>
+</html>
