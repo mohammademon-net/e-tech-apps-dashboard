@@ -106,9 +106,70 @@ app.use((req, res, next) => {
 });
 app.use(cookieSession({ name: "sid", keys: [SESSION_SECRET], maxAge: 30 * 864e5, httpOnly: true,
   sameSite: "lax", secure: BASE_URL.startsWith("https://") }));
+app.use(express.json());
 app.use(express.static(path.join(here, "public")));
 
 app.get("/healthz", (req, res) => res.send("ok"));
+
+// Simple per-IP rate limit for this route only (in-memory, resets on restart).
+const exchangeHits = new Map(); // ip -> { count, resetAt }
+function exchangeRateLimit(req, res, next) {
+  const now = Date.now();
+  const key = req.ip || "unknown";
+  let rec = exchangeHits.get(key);
+  if (!rec || now > rec.resetAt) {
+    rec = { count: 0, resetAt: now + 10 * 60 * 1000 };
+    exchangeHits.set(key, rec);
+  }
+  rec.count += 1;
+  if (rec.count > 30) {
+    return res.status(429).json({ error: "Too many token exchanges. Please wait a few minutes." });
+  }
+  next();
+}
+
+// Preflight for app clients (Electron / Android WebView).
+app.options("/auth/exchange-token", (req, res) => {
+  res.set({
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  }).sendStatus(204);
+});
+
+app.post("/auth/exchange-token", exchangeRateLimit, async (req, res) => {
+  res.set({ "Access-Control-Allow-Origin": "*" });
+  try {
+    const shortToken =
+      req.body && typeof req.body.access_token === "string" ? req.body.access_token.trim() : "";
+    if (!shortToken || shortToken.length > 4096) {
+      return res.status(400).json({ error: "access_token is required." });
+    }
+    const url =
+      "https://graph.facebook.com/v21.0/oauth/access_token?" +
+      new URLSearchParams({
+        grant_type: "fb_exchange_token",
+        client_id: process.env.APP_ID,
+        client_secret: process.env.APP_SECRET,
+        fb_exchange_token: shortToken,
+      });
+    const r = await fetch(url);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.access_token) {
+      console.error("exchange-token failed:", (data && data.error && data.error.message) || "HTTP " + r.status);
+      return res.status(502).json({ error: (data && data.error && data.error.message) || "Facebook rejected the token." });
+    }
+    return res.json({
+      access_token: data.access_token,
+      token_type: data.token_type || "bearer",
+      expires_in: data.expires_in || null,
+    });
+  } catch (e) {
+    console.error("exchange-token error:", e.message);
+    return res.status(502).json({ error: "Token exchange failed. Please try again." });
+  }
+});
+ 
 app.get("/auth/status", (req, res) => res.json({ ok: true, appId: APP_ID }));
 
 // 1) Send the user to Facebook's official login/permission dialog.
